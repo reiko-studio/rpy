@@ -304,6 +304,84 @@ Omit `--python` to use the default interpreter, or pass a managed version, an
 executable name on `PATH`, or a path to Python. The selected interpreter needs
 working `venv` support and pip 22.2 or newer in new virtual environments.
 
+## Background Jupyter
+
+Start a server from a shared environment without activating it or changing the
+current project's registration. rpy uses JupyterLab when installed, otherwise
+Jupyter Notebook. If neither is available, it prints the command to install
+either application into that environment. The default Python kernel also needs
+`ipykernel`. For example, install JupyterLab and its kernel directly into
+`exp` with:
+
+```sh
+~/.rpy/envs/exp/bin/python -m pip install jupyterlab ipykernel
+```
+
+Then manage the server with:
+
+```sh
+rpy env jupyter start exp
+rpy env jupyter start exp --dir ~/notebooks --port 8888 --no-browser
+rpy env jupyter status exp
+rpy env jupyter stop exp
+```
+
+The notebook root defaults to your home directory. The server runs detached
+and survives closing the terminal. It is not configured to start at login or
+after a reboot. Starting again reuses the managed server for that environment,
+including its existing directory and port.
+
+The server listens on `127.0.0.1` with token authentication, including when
+your existing Jupyter configuration disables authentication. rpy waits for it to
+respond before opening its authenticated URL. On a remote host, use
+`--no-browser`. Both `start` and `status` print the token, a ready-to-copy
+background SSH command, and the browser URL to open on the other computer.
+The tunnel uses the actual running server's port automatically.
+
+```sh
+rpy env jupyter start exp --no-browser
+rpy env jupyter status exp
+```
+
+Copy the printed SSH command to the other computer, run it, and open the printed
+local browser URL. SSH backgrounds itself after authentication. If the inferred
+`user@hostname` is unreachable, supply an address or alias from that computer's
+SSH configuration. If local port 8888 is occupied, select another local port.
+
+```sh
+rpy env jupyter status exp --ssh-host holo@p16v --local-port 8889
+```
+
+You can retrieve these instructions again at any time through `status`.
+The local port and SSH host options only change the printed instructions.
+Treat authenticated URLs and tokens as credentials.
+
+Runtime records and redacted logs live under
+`${XDG_STATE_HOME:-~/.local/state}/rpy/jupyter/<environment>`, with private
+permissions. `status` reports the process state, URL, root, and log path.
+Only the process recorded and identified as managed by rpy is stopped.
+The default kernel, Python (rpy shared), uses the shared environment's Python.
+Language-server autodetection is disabled to avoid launching external runtimes
+during startup.
+
+If startup fails, check the reported log. An explicitly requested occupied port
+causes an error. Omit `--port` to choose an available port. Stale process
+records are replaced on the next start. After rebuilding rpy, restart an
+existing managed server to use the updated lifecycle code.
+
+Run the lifecycle tests with `go test ./...`. They also require `python3`.
+For the real-server integration check, build rpy and supply a shared environment
+that already has JupyterLab and ipykernel installed.
+
+```sh
+go build -o /tmp/rpy-jupyter .
+RPY_TEST_BINARY=/tmp/rpy-jupyter RPY_TEST_ENV="$HOME/.rpy/envs/exp" \
+  python3 internal/jupyter/integration_check.py
+```
+
+This check uses temporary state, starts a localhost server, runs a kernel,
+and stops the server afterwards.
+
 ## Diagnostics
 
 If something is not working as expected, start with the built-in checks:
