@@ -18,13 +18,21 @@ def build_flags(repo):
         status = subprocess.run(
             ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True
         )
-        if status.returncode == 0 and not status.stdout:
-            tag = subprocess.run(
+        tag = subprocess.run(
+            ["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"],
+            cwd=repo, capture_output=True, text=True,
+        )
+        if tag.returncode == 0:
+            version = tag.stdout.strip()
+            exact = subprocess.run(
                 ["git", "describe", "--tags", "--exact-match", "--match", "v[0-9]*"],
                 cwd=repo, capture_output=True, text=True,
             )
-            if tag.returncode == 0:
-                flags += f" -X rpy/cmd.releaseVersion={tag.stdout.strip()}"
+            if exact.returncode != 0 or status.returncode != 0 or status.stdout:
+                version += "+"
+            else:
+                version = exact.stdout.strip()
+            flags += f" -X rpy/cmd.releaseVersion={version}"
     return flags
 
 

@@ -3,9 +3,10 @@ package cmd
 import (
 	"fmt"
 	"runtime/debug"
+	"strings"
 )
 
-var releaseVersion string // Set by install.py for clean builds of tagged commits.
+var releaseVersion string // Set by install.py from the nearest version tag.
 var builtAt string        // UTC timestamp supplied by install.py.
 
 func versionReport() string {
@@ -34,6 +35,9 @@ func versionReport() string {
 	timestamp := builtAt
 	if timestamp == "" {
 		timestamp = "unknown"
+	}
+	if strings.HasSuffix(version, "+") {
+		return fmt.Sprintf("%s (unreleased, commit %s, built %s)", version, revision, timestamp)
 	}
 	return fmt.Sprintf("%s (commit %s, built %s)", version, revision, timestamp)
 }

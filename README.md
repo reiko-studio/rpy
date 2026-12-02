@@ -80,8 +80,8 @@ and prints the setup command if needed. The system libraries listed above
 are needed when building CPython with `rpy py install`.
 
 Run `rpy --version` to check the installed binary's version, Git revision, and
-UTC build time. The installer uses the version tag for clean tagged builds and
-`dev` otherwise. A plain `go build` reports an unknown build time.
+UTC build time. A clean build at a version tag reports that tag. Unreleased builds report the
+nearest reachable version tag with a `+` suffix, or `dev` if there is no tag. A plain `go build` reports an unknown build time.
 
 ## A First Environment
 
