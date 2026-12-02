@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build and install rpy in ~/.local/bin."""
 
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import shlex
@@ -10,6 +11,23 @@ import sys
 import tempfile
 
 
+def build_flags(repo):
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    flags = f"-X rpy/cmd.builtAt={timestamp}"
+    if shutil.which("git"):
+        status = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True
+        )
+        if status.returncode == 0 and not status.stdout:
+            tag = subprocess.run(
+                ["git", "describe", "--tags", "--exact-match", "--match", "v[0-9]*"],
+                cwd=repo, capture_output=True, text=True,
+            )
+            if tag.returncode == 0:
+                flags += f" -X rpy/cmd.releaseVersion={tag.stdout.strip()}"
+    return flags
+
+
 def main():
     repo = Path(__file__).resolve().parent
     go = shutil.which("go")
@@ -17,6 +35,7 @@ def main():
         print("Go is required. Install the version specified in go.mod or newer.", file=sys.stderr)
         return 1
 
+    flags = build_flags(repo)
     bin_dir = Path.home() / ".local" / "bin"
     target = bin_dir / "rpy"
     try:
@@ -24,13 +43,14 @@ def main():
         # Build beside the destination so a failed build leaves the old binary intact.
         with tempfile.TemporaryDirectory(prefix=".rpy-build-", dir=bin_dir) as temp:
             binary = Path(temp) / "rpy"
-            subprocess.run([go, "build", "-o", str(binary), "."], cwd=repo, check=True)
+            subprocess.run([go, "build", "-ldflags", flags, "-o", str(binary), "."], cwd=repo, check=True)
             os.replace(binary, target)
     except (OSError, subprocess.CalledProcessError) as exc:
         print(f"Could not install rpy: {exc}", file=sys.stderr)
         return 1
 
-    print(f"Installed {target}")
+    print(f"Installed {target}", flush=True)
+    subprocess.run([str(target), "--version"], check=True)
     found = shutil.which("rpy")
     if found is None or Path(found).resolve() != target.resolve():
         if found:

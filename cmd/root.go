@@ -24,6 +24,7 @@ It manages:
 
 Each project uses either its local environment or one selected shared environment.`,
 	SilenceUsage: true,
+	Version:      versionReport(),
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.

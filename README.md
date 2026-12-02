@@ -79,6 +79,10 @@ replace the binary. It checks which `rpy` your shell will find on `PATH`
 and prints the setup command if needed. The system libraries listed above
 are needed when building CPython with `rpy py install`.
 
+Run `rpy --version` to check the installed binary's version, Git revision, and
+UTC build time. The installer uses the version tag for clean tagged builds and
+`dev` otherwise. A plain `go build` reports an unknown build time.
+
 ## A First Environment
 
 For a first project, you can use a Python interpreter that is already installed.
