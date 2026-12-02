@@ -261,6 +261,22 @@ rpy pip freeze
 `rpy pip` runs `pip` through the selected environment's interpreter.
 `rpy freeze` is a shortcut for `rpy pip freeze`.
 
+## Build a Wheel
+
+Run from the Python package directory:
+
+```sh
+rpy build --wheel
+```
+
+rpy uses the project's selected Python when its environment exists, or the
+default Python otherwise. Use `--python` to specify a version, executable name,
+or interpreter path. Install the `build` frontend in that interpreter if
+prompted. The frontend runs the package build in isolation.
+
+The wheel goes into `dist/`. rpy prints its exact path and a copyable
+`rpy tool install` command for packages that expose a CLI.
+
 ## Python CLI Tools
 
 Use `rpy tool` for command-line packages you want to run from any project.
